@@ -1,0 +1,50 @@
+{
+  "terminalSoundAlerts.enabled": true,
+  "terminalSoundAlerts.debugLogEvents": true,
+  "terminalSoundAlerts.selectionMode": "random",
+  "terminalSoundAlerts.cooldownMs": 800,
+
+  "terminalSoundAlerts.keywordRules": [
+    {
+      "id": "faaahh-keyword",
+      "enabled": true,
+      "priority": 200,
+      "matchType": "contains",
+      "pattern": "faaahh",
+      "caseSensitive": false,
+      "triggerOn": "always",
+      "sounds": ["media/sounds/faaahh.wav"]
+    },
+    {
+      "id": "cat-keyword",
+      "enabled": true,
+      "priority": 220,
+      "matchType": "contains",
+      "pattern": "cat",
+      "caseSensitive": false,
+      "triggerOn": "always",
+      "sounds": ["media/sounds/cat.wav"]
+    },
+    {
+      "id": "yamete-keyword",
+      "enabled": true,
+      "priority": 220,
+      "matchType": "contains",
+      "pattern": "yamete",
+      "caseSensitive": false,
+      "triggerOn": "always",
+      "sounds": ["media/sounds/yamete.wav"]
+    }
+  ],
+
+  "terminalSoundAlerts.failureRules": [
+    {
+      "id": "default-failure",
+      "enabled": true,
+      "priority": 10,
+      "exitCodes": ["*"],
+      "matchUnknownExitCode": true,
+      "sounds": ["media/sounds/faaahh.wav"]
+    }
+  ]
+}

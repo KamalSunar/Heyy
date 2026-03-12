@@ -1,0 +1,504 @@
+{
+  "name": "terminal-sound-alerts",
+  "displayName": "Terminal Sound Alerts",
+  "description": "Play custom sounds for failed terminal commands and special command keywords.",
+  "version": "0.0.1",
+  "publisher": "kamal",
+  "license": "MIT",
+  "keywords": [
+    "terminal",
+    "sound",
+    "audio",
+    "alerts",
+    "shell",
+    "keyword",
+    "build",
+    "typescript",
+    "javascript"
+  ],
+  "engines": {
+    "vscode": "^1.84.0"
+  },
+  "extensionKind": [
+    "ui"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "files": [
+    "src/**",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "terminalSoundAlerts.playTestSound",
+        "title": "Terminal Sound Alerts: Play Test Sound",
+        "category": "Terminal Sound Alerts"
+      }
+    ],
+    "configuration": {
+      "title": "Terminal Sound Alerts",
+      "properties": {
+        "terminalSoundAlerts.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable or disable the extension."
+        },
+        "terminalSoundAlerts.selectionMode": {
+          "type": "string",
+          "enum": [
+            "random",
+            "roundRobin"
+          ],
+          "default": "random",
+          "description": "How to choose one sound from a matched rule."
+        },
+        "terminalSoundAlerts.cooldownMs": {
+          "type": "number",
+          "default": 800,
+          "minimum": 0,
+          "description": "Minimum delay between two played sounds."
+        },
+        "terminalSoundAlerts.maxOutputBytes": {
+          "type": "number",
+          "default": 8192,
+          "minimum": 1024,
+          "maximum": 65536,
+          "description": "Maximum command output bytes to keep for output-based rule matching."
+        },
+        "terminalSoundAlerts.debugLogEvents": {
+          "type": "boolean",
+          "default": false,
+          "description": "Log terminal start/end events, output capture, and rule evaluation details for debugging."
+        },
+        "terminalSoundAlerts.warnOnMissingShellIntegration": {
+          "type": "boolean",
+          "default": true,
+          "description": "Log a warning when shell integration is unavailable for a terminal."
+        },
+        "terminalSoundAlerts.advancedRules": {
+          "type": "array",
+          "default": [],
+          "description": "Custom rule objects evaluated using command/output/exit conditions.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique rule identifier."
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "priority": {
+                "type": "number",
+                "default": 100,
+                "description": "Higher priority wins when multiple rules match."
+              },
+              "sounds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [],
+                "description": "Absolute or workspace-relative sound file paths."
+              },
+              "selectionMode": {
+                "type": "string",
+                "enum": [
+                  "random",
+                  "roundRobin"
+                ],
+                "description": "Optional override for this specific rule."
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "matchType": {
+                        "type": "string",
+                        "enum": [
+                          "contains",
+                          "regex"
+                        ],
+                        "default": "contains"
+                      },
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "caseSensitive": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "required": [
+                      "pattern"
+                    ]
+                  },
+                  "output": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "matchType": {
+                        "type": "string",
+                        "enum": [
+                          "contains",
+                          "regex"
+                        ],
+                        "default": "contains"
+                      },
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "caseSensitive": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "required": [
+                      "pattern"
+                    ]
+                  },
+                  "exit": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "any",
+                          "success",
+                          "failure",
+                          "codes"
+                        ],
+                        "default": "any"
+                      },
+                      "codes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "when"
+            ]
+          }
+        },
+        "terminalSoundAlerts.presetRules": {
+          "type": "array",
+          "description": "Built-in preset rules for JS/TS errors and build failures. Edit to customize sounds, priority, or disable.",
+          "default": [
+            {
+              "id": "preset-js-ts-error",
+              "enabled": true,
+              "priority": 300,
+              "sounds": [],
+              "when": {
+                "output": {
+                  "matchType": "regex",
+                  "pattern": "(TS\\\\d{3,5}|error TS\\\\d+|SyntaxError|TypeError|ReferenceError|Cannot find module|Module not found|UnhandledPromiseRejection|ERR_MODULE_NOT_FOUND|Compilation error)",
+                  "caseSensitive": false
+                },
+                "exit": {
+                  "mode": "any"
+                }
+              }
+            },
+            {
+              "id": "preset-build-fail",
+              "enabled": true,
+              "priority": 250,
+              "sounds": [],
+              "when": {
+                "command": {
+                  "matchType": "regex",
+                  "pattern": "\\\\b(?:npm|pnpm|yarn|bun)\\\\s+(?:run\\\\s+)?(?:build|compile)\\\\b|\\\\btsc\\\\b|\\\\bvite\\\\s+build\\\\b|\\\\bnext\\\\s+build\\\\b|\\\\bwebpack\\\\b",
+                  "caseSensitive": false
+                },
+                "exit": {
+                  "mode": "failure"
+                }
+              }
+            }
+          ],
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "priority": {
+                "type": "number",
+                "default": 100
+              },
+              "sounds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": []
+              },
+              "selectionMode": {
+                "type": "string",
+                "enum": [
+                  "random",
+                  "roundRobin"
+                ]
+              },
+              "when": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "command": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "matchType": {
+                        "type": "string",
+                        "enum": [
+                          "contains",
+                          "regex"
+                        ],
+                        "default": "contains"
+                      },
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "caseSensitive": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "required": [
+                      "pattern"
+                    ]
+                  },
+                  "output": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "matchType": {
+                        "type": "string",
+                        "enum": [
+                          "contains",
+                          "regex"
+                        ],
+                        "default": "contains"
+                      },
+                      "pattern": {
+                        "type": "string"
+                      },
+                      "caseSensitive": {
+                        "type": "boolean",
+                        "default": false
+                      }
+                    },
+                    "required": [
+                      "pattern"
+                    ]
+                  },
+                  "exit": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "any",
+                          "success",
+                          "failure",
+                          "codes"
+                        ],
+                        "default": "any"
+                      },
+                      "codes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "default": []
+                      }
+                    },
+                    "required": [
+                      "mode"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "id",
+              "when"
+            ]
+          }
+        },
+        "terminalSoundAlerts.failureRules": {
+          "type": "array",
+          "default": [],
+          "description": "Rules for failed commands. A rule matches when exitCode is non-zero and exitCodes match.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique rule identifier."
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "priority": {
+                "type": "number",
+                "default": 10,
+                "description": "Higher priority wins when multiple rules match."
+              },
+              "exitCodes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": [
+                  "*"
+                ],
+                "description": "Exit code strings to match, for example [\"1\", \"2\"] or [\"*\"]."
+              },
+              "matchUnknownExitCode": {
+                "type": "boolean",
+                "default": true,
+                "description": "Whether to match when VS Code does not provide an exit code."
+              },
+              "sounds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Absolute or workspace-relative sound file paths."
+              },
+              "selectionMode": {
+                "type": "string",
+                "enum": [
+                  "random",
+                  "roundRobin"
+                ],
+                "description": "Optional override for this specific rule."
+              }
+            },
+            "required": [
+              "id",
+              "sounds"
+            ]
+          }
+        },
+        "terminalSoundAlerts.keywordRules": {
+          "type": "array",
+          "default": [],
+          "description": "Rules based on terminal command text.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Unique rule identifier."
+              },
+              "enabled": {
+                "type": "boolean",
+                "default": true
+              },
+              "priority": {
+                "type": "number",
+                "default": 100,
+                "description": "Higher priority wins when multiple rules match."
+              },
+              "matchType": {
+                "type": "string",
+                "enum": [
+                  "contains",
+                  "regex"
+                ],
+                "default": "contains"
+              },
+              "pattern": {
+                "type": "string",
+                "description": "Keyword or regex pattern to match against command text."
+              },
+              "caseSensitive": {
+                "type": "boolean",
+                "default": false
+              },
+              "triggerOn": {
+                "type": "string",
+                "enum": [
+                  "always",
+                  "success",
+                  "failure"
+                ],
+                "default": "always",
+                "description": "When to apply the keyword rule."
+              },
+              "sounds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Absolute or workspace-relative sound file paths."
+              },
+              "selectionMode": {
+                "type": "string",
+                "enum": [
+                  "random",
+                  "roundRobin"
+                ],
+                "description": "Optional override for this specific rule."
+              }
+            },
+            "required": [
+              "id",
+              "pattern",
+              "sounds"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test test/unit/*.test.js",
+    "check": "npm test && for f in $(find src test -name '*.js' | sort); do node --check \"$f\"; done",
+    "prepackage:vsix": "node scripts/ensure-node20.js",
+    "package:vsix": "npx @vscode/vsce package",
+    "prepublish:marketplace": "node scripts/ensure-node20.js",
+    "publish:marketplace": "npx @vscode/vsce publish",
+    "prepublish:openvsx": "node scripts/ensure-node20.js",
+    "publish:openvsx": "npx ovsx publish"
+  }
+}
